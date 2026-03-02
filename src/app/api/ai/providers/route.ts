@@ -1,19 +1,16 @@
-import { createProvider } from "@/lib/ai/provider-factory";
+import { NextRequest } from "next/server";
 
-export async function GET() {
-  const providers = ["claude", "openai"] as const;
+export async function GET(request: NextRequest) {
+  // Check for keys from headers (user-provided) or env vars (server-configured)
+  const claudeKey =
+    request.headers.get("x-anthropic-key") || process.env.ANTHROPIC_API_KEY;
+  const openaiKey =
+    request.headers.get("x-openai-key") || process.env.OPENAI_API_KEY;
 
-  const statuses = await Promise.all(
-    providers.map(async (name) => {
-      try {
-        const provider = createProvider(name);
-        const available = await provider.isAvailable();
-        return { name, available };
-      } catch {
-        return { name, available: false };
-      }
-    })
-  );
-
-  return Response.json({ providers: statuses });
+  return Response.json({
+    providers: [
+      { name: "claude", available: !!claudeKey },
+      { name: "openai", available: !!openaiKey },
+    ],
+  });
 }

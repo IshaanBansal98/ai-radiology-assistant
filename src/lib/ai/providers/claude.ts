@@ -13,8 +13,10 @@ export class ClaudeProvider implements AIProvider {
   readonly name: AIProviderName = "claude";
   private client: Anthropic;
 
-  constructor() {
-    this.client = new Anthropic();
+  constructor(apiKey?: string) {
+    this.client = new Anthropic({
+      apiKey: apiKey || process.env.ANTHROPIC_API_KEY || "",
+    });
   }
 
   async generate(
@@ -80,15 +82,9 @@ export class ClaudeProvider implements AIProvider {
   }
 
   async isAvailable(): Promise<boolean> {
-    return typeof process.env.ANTHROPIC_API_KEY === "string" &&
-      process.env.ANTHROPIC_API_KEY.length > 0;
+    return true; // Key is provided at construction time
   }
 
-  /**
-   * Separates the system message from user/assistant messages.
-   * The Anthropic API accepts the system prompt as a top-level parameter
-   * rather than as part of the messages array.
-   */
   private extractMessages(messages: AIMessage[]): {
     systemMessage: string | undefined;
     userAssistantMessages: Array<{ role: "user" | "assistant"; content: string }>;
@@ -101,7 +97,6 @@ export class ClaudeProvider implements AIProvider {
 
     for (const msg of messages) {
       if (msg.role === "system") {
-        // Concatenate multiple system messages if present
         systemMessage = systemMessage
           ? `${systemMessage}\n\n${msg.content}`
           : msg.content;

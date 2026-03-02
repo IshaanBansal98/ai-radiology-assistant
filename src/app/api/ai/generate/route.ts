@@ -5,6 +5,13 @@ import {
 } from "@/lib/ai/report-pipeline";
 import type { AIProviderName } from "@/lib/ai/types";
 
+function getApiKey(request: NextRequest, provider: AIProviderName): string | undefined {
+  if (provider === "claude") {
+    return request.headers.get("x-anthropic-key") || process.env.ANTHROPIC_API_KEY || undefined;
+  }
+  return request.headers.get("x-openai-key") || process.env.OPENAI_API_KEY || undefined;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -34,6 +41,17 @@ export async function POST(request: NextRequest) {
     }
 
     const provider: AIProviderName = body.provider || "claude";
+    const apiKey = getApiKey(request, provider);
+
+    if (!apiKey) {
+      return Response.json(
+        {
+          error: `No API key configured for ${provider}. Please add your API key in Settings.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const stream = body.stream ?? true;
 
     if (stream) {
@@ -45,6 +63,7 @@ export async function POST(request: NextRequest) {
         clinicalFindings,
         additionalNotes: body.additionalNotes,
         provider,
+        apiKey,
         model: body.model,
         temperature: body.temperature,
         reportId: body.reportId,
@@ -81,6 +100,7 @@ export async function POST(request: NextRequest) {
       clinicalFindings,
       additionalNotes: body.additionalNotes,
       provider,
+      apiKey,
       model: body.model,
       temperature: body.temperature,
       reportId: body.reportId,

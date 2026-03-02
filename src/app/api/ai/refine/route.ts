@@ -2,6 +2,13 @@ import { NextRequest } from "next/server";
 import { createProvider } from "@/lib/ai/provider-factory";
 import type { AIProviderName } from "@/lib/ai/types";
 
+function getApiKey(request: NextRequest, provider: AIProviderName): string | undefined {
+  if (provider === "claude") {
+    return request.headers.get("x-anthropic-key") || process.env.ANTHROPIC_API_KEY || undefined;
+  }
+  return request.headers.get("x-openai-key") || process.env.OPENAI_API_KEY || undefined;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -15,7 +22,18 @@ export async function POST(request: NextRequest) {
     }
 
     const name: AIProviderName = providerName || "claude";
-    const provider = createProvider(name);
+    const apiKey = getApiKey(request, name);
+
+    if (!apiKey) {
+      return Response.json(
+        {
+          error: `No API key configured for ${name}. Please add your API key in Settings.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const provider = createProvider(name, apiKey);
 
     const messages = [
       {

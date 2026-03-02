@@ -13,8 +13,10 @@ export class OpenAIProvider implements AIProvider {
   readonly name: AIProviderName = "openai";
   private client: OpenAI;
 
-  constructor() {
-    this.client = new OpenAI();
+  constructor(apiKey?: string) {
+    this.client = new OpenAI({
+      apiKey: apiKey || process.env.OPENAI_API_KEY || "",
+    });
   }
 
   async generate(
@@ -72,15 +74,9 @@ export class OpenAIProvider implements AIProvider {
   }
 
   async isAvailable(): Promise<boolean> {
-    return typeof process.env.OPENAI_API_KEY === "string" &&
-      process.env.OPENAI_API_KEY.length > 0;
+    return true; // Key is provided at construction time
   }
 
-  /**
-   * Maps our generic AIMessage format to OpenAI's chat completion message format.
-   * OpenAI natively supports system, user, and assistant roles, so this is
-   * a direct mapping.
-   */
   private mapMessages(
     messages: AIMessage[],
   ): Array<{ role: "system" | "user" | "assistant"; content: string }> {

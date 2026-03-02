@@ -23,6 +23,7 @@ export interface GenerateReportInput {
   clinicalFindings: string;
   additionalNotes?: string;
   provider: AIProviderName;
+  apiKey?: string;
   model?: string;
   temperature?: number;
   reportId?: number;
@@ -68,7 +69,7 @@ function detectAbnormalFindings(findings: string): boolean {
 }
 
 export async function generateReport(input: GenerateReportInput) {
-  const provider = createProvider(input.provider);
+  const provider = createProvider(input.provider, input.apiKey);
   const hasAbnormal = detectAbnormalFindings(input.clinicalFindings);
 
   // Get relevant reference reports

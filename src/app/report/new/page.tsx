@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { EXAM_CATEGORIES, EXAM_TYPE_MAP } from "@/lib/exam-types";
+import { getApiHeaders, getStoredApiKey } from "@/lib/api-keys";
 
 type Step = "patient" | "doctor" | "exam" | "generate";
 
@@ -93,6 +94,15 @@ export default function NewReportPage() {
   };
 
   const handleGenerate = useCallback(async () => {
+    // Check if API key is available
+    const apiKey = getStoredApiKey(form.provider);
+    if (!apiKey) {
+      toast.error(
+        `No API key for ${form.provider === "claude" ? "Anthropic" : "OpenAI"}. Please add it in Settings.`
+      );
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedReport("");
 
@@ -102,7 +112,7 @@ export default function NewReportPage() {
 
       const res = await fetch("/api/ai/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getApiHeaders(form.provider),
         body: JSON.stringify({
           patient: {
             ...form.patient,

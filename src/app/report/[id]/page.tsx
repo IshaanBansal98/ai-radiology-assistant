@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { getApiHeaders } from "@/lib/api-keys";
 
 interface Report {
   id: number;
@@ -89,13 +90,14 @@ export default function ReportViewPage({
     setIsRefining(true);
 
     try {
+      const provider = (report.aiProvider || "claude") as "claude" | "openai";
       const res = await fetch("/api/ai/refine", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getApiHeaders(provider),
         body: JSON.stringify({
           currentReport: editContent,
           instruction: refineInstruction,
-          provider: report.aiProvider || "claude",
+          provider,
         }),
       });
 
